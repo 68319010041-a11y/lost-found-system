@@ -5,6 +5,10 @@ const pool = mysql.createPool({
   user: process.env.DB_USER || 'lostfound_user',
   password: process.env.DB_PASSWORD || 'lostfound_pass',
   database: process.env.DB_NAME || 'rproduct_db',
+  ssl: {
+    minVersion: 'TLSv1.2',
+    rejectUnauthorized: true
+  },
   charset: 'utf8mb4',
   waitForConnections: true,
   connectionLimit: 10,
