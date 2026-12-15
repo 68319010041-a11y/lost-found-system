@@ -15,7 +15,6 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ message: 'กรุณากรอกข้อมูลที่จำเป็นให้ครบถ้วน' });
     }
 
-    // อนุญาตเฉพาะ customer หรือ staff เท่านั้นในหน้าสมัครปกติ (ป้องกันการส่ง Admin/SuperAdmin)
     const assignedRole = ['customer', 'staff'].includes(role) ? role : 'customer';
 
     const [exists] = await db.query('SELECT id FROM users WHERE username = ? OR email = ?', [username.trim(), email.trim()]);
@@ -120,7 +119,6 @@ router.get('/me', authenticateToken, (req, res) => {
   res.json({ user: req.user });
 });
 
-// แก้ไขข้อมูลบัญชีส่วนตัว
 router.put('/profile', authenticateToken, async (req, res) => {
   try {
     const { full_name, email, phone, current_password, new_password } = req.body;
