@@ -1,4 +1,4 @@
-import axios from 'axios'
+﻿import axios from 'axios'
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5050/api'
 export const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api$/, '')
@@ -17,7 +17,7 @@ api.interceptors.request.use((config) => {
 
 export function getImageUrl(path) {
   if (!path) return null
-  if (path.startsWith('http')) return path
+  if (path.startsWith('http') || path.startsWith('data:image')) return path
   return `${BACKEND_ORIGIN}${path}`
 }
 

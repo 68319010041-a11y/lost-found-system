@@ -1,10 +1,14 @@
-const express = require('express');
+﻿const express = require('express');
 const db = require('../config/db');
 const { authenticateToken, optionalAuth, authorizeRoles } = require('../middlewares/auth');
 const upload = require('../middlewares/upload');
 const { logAudit } = require('../utils/auditLogger');
 
 const router = express.Router();
+
+// ขยายขนาดคอลัมน์ image_url ใน TiDB Cloud ให้รองรับรูปภาพ Base64 อัตโนมัติ
+db.query('ALTER TABLE items MODIFY COLUMN image_url MEDIUMTEXT').catch(() => {});
+db.query('ALTER TABLE claims MODIFY COLUMN proof_image_url MEDIUMTEXT').catch(() => {});
 
 function canSeeSecret(user, item) {
   if (!user) return false;
@@ -162,7 +166,7 @@ router.post('/', authenticateToken, upload.single('image'), async (req, res) => 
       return res.status(400).json({ message: 'กรุณากรอกข้อมูลประเภท หัวข้อ สถานที่ และวันเวลาให้ครบถ้วน' });
     }
 
-    const image_url = req.file ? `/uploads/${req.file.filename}` : null;
+    const image_url = upload.fileToDataUrl(req.file);
     const year = new Date().getFullYear();
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
     const tracking_code = `LF-${year}${randomSuffix}`;
@@ -242,7 +246,7 @@ router.put('/:id', authenticateToken, upload.single('image'), async (req, res) =
     const nextCategory = category_id !== undefined ? (category_id === '' ? null : category_id) : item.category_id;
     const nextDate = incident_date || item.incident_date;
     const nextStatus = status || item.status;
-    const nextImage = req.file ? `/uploads/${req.file.filename}` : item.image_url;
+    const nextImage = req.file ? upload.fileToDataUrl(req.file) : item.image_url;
     const handlerId = isStaffOrAdmin ? req.user.id : item.handled_by;
     const nextHandoverTo = handover_to_name !== undefined ? (handover_to_name || null) : item.handover_to_name;
     const nextHandoverNote = handover_note !== undefined ? (handover_note || null) : item.handover_note;
