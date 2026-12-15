@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
@@ -73,7 +73,6 @@ async function handleAdminRegister() {
                   placeholder="กรอกรหัสลับสำหรับสร้างบัญชี Admin"
                   required
                 />
-                <div class="form-text small">รหัสทดสอบเริ่มต้นของระบบคือ: <code>ADMIN2026</code></div>
               </div>
 
               <div class="mb-3">
@@ -116,8 +115,6 @@ async function handleAdminRegister() {
 
             <div class="text-center mt-3 small">
               <router-link to="/login" class="text-decoration-none">กลับไปหน้าเข้าสู่ระบบ</router-link>
-              <span class="mx-2 text-muted">|</span>
-              <router-link to="/register" class="text-decoration-none text-muted">สมัครสมาชิกทั่วไป</router-link>
             </div>
           </div>
         </div>

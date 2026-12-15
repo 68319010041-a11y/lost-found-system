@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
@@ -49,17 +49,10 @@ async function handleLogin() {
     loading.value = false
   }
 }
-
-function quickFill(u) {
-  username.value = u
-  password.value = '123456'
-  error.value = ''
-}
 </script>
 
 <template>
   <div class="login-stage position-relative overflow-hidden py-5 d-flex align-items-center">
-    <!-- วงกลมลอยตัวด้านหลัง -->
     <div class="blob blob-1"></div>
     <div class="blob blob-2"></div>
 
@@ -131,7 +124,7 @@ function quickFill(u) {
               </div>
 
               <!-- ฝั่งขวา: ฟอร์มเข้าสู่ระบบ -->
-              <div class="col-lg-7 bg-white p-4 p-md-5">
+              <div class="col-lg-7 bg-white p-4 p-md-5 d-flex flex-column justify-content-center">
                 <div class="mb-4">
                   <h4 class="fw-bold text-dark mb-1">
                     {{ locale.isThai ? 'ยินดีต้อนรับกลับมา' : 'Welcome Back' }}
@@ -211,48 +204,10 @@ function quickFill(u) {
                   </button>
                 </form>
 
-                <!-- Quick-Fill Test Accounts แบบปุ่มการ์ด -->
-                <div class="mt-4 pt-3 border-top">
-                  <div class="small text-muted mb-2 text-center">{{ locale.t('quick_fill_hint') }}</div>
-                  <div class="row g-2">
-                    <div class="col-6 col-sm-3">
-                      <button type="button" @click="quickFill('superadmin')" class="btn btn-outline-danger btn-sm w-100 role-chip">
-                        <i class="bi bi-award-fill d-block fs-6"></i>
-                        <span>SuperAdmin</span>
-                      </button>
-                    </div>
-                    <div class="col-6 col-sm-3">
-                      <button type="button" @click="quickFill('admin')" class="btn btn-outline-warning text-dark btn-sm w-100 role-chip">
-                        <i class="bi bi-shield-fill-check d-block fs-6 text-warning"></i>
-                        <span>Admin</span>
-                      </button>
-                    </div>
-                    <div class="col-6 col-sm-3">
-                      <button type="button" @click="quickFill('staff01')" class="btn btn-outline-info text-dark btn-sm w-100 role-chip">
-                        <i class="bi bi-headset d-block fs-6 text-info"></i>
-                        <span>staff</span>
-                      </button>
-                    </div>
-                    <div class="col-6 col-sm-3">
-                      <button type="button" @click="quickFill('customer01')" class="btn btn-outline-secondary btn-sm w-100 role-chip">
-                        <i class="bi bi-person-fill d-block fs-6"></i>
-                        <span>customer</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- ลิงก์สมัครสมาชิก -->
-                <div class="text-center mt-4 small">
-                  <div>
-                    {{ locale.t('no_account') }}
-                    <router-link to="/register" class="fw-semibold text-decoration-none">{{ locale.t('register_general') }}</router-link>
-                  </div>
-                  <div class="mt-1">
-                    <router-link to="/admin/register" class="text-warning-emphasis fw-semibold text-decoration-none">
-                      <i class="bi bi-shield-lock me-1"></i>{{ locale.t('register_admin_link') }}
-                    </router-link>
-                  </div>
+                <!-- ลิงก์สมัครสมาชิกทั่วไปเท่านั้น -->
+                <div class="text-center mt-4 pt-3 border-top small">
+                  {{ locale.t('no_account') }}
+                  <router-link to="/register" class="fw-semibold text-decoration-none">{{ locale.t('register_general') }}</router-link>
                 </div>
               </div>
             </div>
@@ -267,8 +222,6 @@ function quickFill(u) {
 .login-stage {
   min-height: calc(100vh - 120px);
 }
-
-/* วงกลมตกแต่งพื้นหลังลอยช้าๆ */
 .blob {
   position: absolute;
   border-radius: 50%;
@@ -292,13 +245,10 @@ function quickFill(u) {
   right: -40px;
   animation-delay: 2s;
 }
-
 @keyframes floatBlob {
   from { transform: translate(0, 0) scale(1); }
   to { transform: translate(25px, 20px) scale(1.08); }
 }
-
-/* ฝั่งซ้าย Brand Panel */
 .brand-panel {
   background: linear-gradient(145deg, #1d4ed8 0%, #2563eb 55%, #4f46e5 100%);
 }
@@ -320,7 +270,6 @@ function quickFill(u) {
   bottom: -50px;
   left: -50px;
 }
-
 .feature-item {
   background: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(4px);
@@ -340,8 +289,6 @@ function quickFill(u) {
   justify-content: center;
   flex-shrink: 0;
 }
-
-/* เอฟเฟกต์ Focus ช่องกรอก */
 .custom-input-group:focus-within {
   box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.15);
   border-radius: 0.375rem;
@@ -352,7 +299,6 @@ function quickFill(u) {
   background-color: #ffffff !important;
   border-color: #3b82f6 !important;
 }
-
 .login-submit-btn {
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
@@ -360,18 +306,6 @@ function quickFill(u) {
   transform: translateY(-1px);
   box-shadow: 0 0.5rem 1rem rgba(37, 99, 235, 0.25) !important;
 }
-
-.role-chip {
-  padding: 0.45rem 0.25rem;
-  font-size: 0.78rem;
-  font-weight: 600;
-  transition: transform 0.15s ease;
-}
-.role-chip:hover {
-  transform: translateY(-2px);
-}
-
-/* แอนิเมชันสั่นเมื่อกรอกรหัสผิด */
 .shake-anim {
   animation: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
