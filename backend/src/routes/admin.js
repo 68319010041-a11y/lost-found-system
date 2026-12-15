@@ -1,4 +1,4 @@
-const express = require('express');
+﻿const express = require('express');
 const bcrypt = require('bcryptjs');
 const db = require('../config/db');
 const { authenticateToken, authorizeRoles } = require('../middlewares/auth');
@@ -6,7 +6,7 @@ const { logAudit } = require('../utils/auditLogger');
 
 const router = express.Router();
 
-// Dashboard & Analytics (Admin, SuperAdmin)
+// Dashboard & Analytics (Admin, SuperAdmin, staff)
 router.get('/stats', authenticateToken, authorizeRoles('SuperAdmin', 'Admin', 'staff'), async (req, res) => {
   try {
     const [[counts]] = await db.query(`
@@ -87,8 +87,8 @@ router.post('/users', authenticateToken, authorizeRoles('SuperAdmin', 'Admin'), 
       return res.status(400).json({ message: 'กรุณากรอกข้อมูลให้ครบถ้วน' });
     }
 
-    if (req.user.role === 'Admin' && ['SuperAdmin', 'Admin'].includes(role)) {
-      return res.status(403).json({ message: 'Admin สามารถสร้างได้เฉพาะบัญชี staff หรือ customer เท่านั้น' });
+    if (req.user.role === 'Admin' && role === 'SuperAdmin') {
+      return res.status(403).json({ message: 'Admin ไม่สามารถสร้างบัญชีระดับ SuperAdmin ได้' });
     }
 
     const password_hash = await bcrypt.hash(password, 10);
@@ -104,31 +104,61 @@ router.post('/users', authenticateToken, authorizeRoles('SuperAdmin', 'Admin'), 
   }
 });
 
-// แก้ไขสิทธิ์ / สถานะผู้ใช้งาน
+// แก้ไขข้อมูล / สิทธิ์ / สถานะผู้ใช้งาน
 router.put('/users/:id', authenticateToken, authorizeRoles('SuperAdmin', 'Admin'), async (req, res) => {
   try {
     const [rows] = await db.query('SELECT * FROM users WHERE id = ?', [req.params.id]);
     if (!rows.length) return res.status(404).json({ message: 'ไม่พบผู้ใช้งาน' });
     const target = rows[0];
 
-    if (req.user.role === 'Admin' && ['SuperAdmin', 'Admin'].includes(target.role)) {
-      return res.status(403).json({ message: 'Admin ไม่สามารถแก้ไขบัญชีระดับ Admin หรือ SuperAdmin ได้' });
+    // ป้องกัน Admin ทั่วไปแก้ไขบัญชี SuperAdmin
+    if (req.user.role === 'Admin' && target.role === 'SuperAdmin') {
+      return res.status(403).json({ message: 'Admin ไม่สามารถแก้ไขบัญชีระดับ SuperAdmin ได้' });
     }
 
-    const { full_name, phone, role, is_active, new_password } = req.body;
-    const nextRole = req.user.role === 'SuperAdmin' && role ? role : target.role;
-    const nextActive = is_active !== undefined ? (is_active ? 1 : 0) : target.is_active;
+    const { username, email, full_name, phone, role, is_active, new_password } = req.body;
 
-    if (new_password && new_password.length >= 6) {
+    // ตรวจสอบ Username หรือ Email ซ้ำกับบัญชีอื่น
+    const nextUsername = username ? username.trim() : target.username;
+    const nextEmail = email ? email.trim() : target.email;
+
+    if (nextUsername !== target.username || nextEmail !== target.email) {
+      const [dup] = await db.query(
+        'SELECT id FROM users WHERE (username = ? OR email = ?) AND id != ?',
+        [nextUsername, nextEmail, target.id]
+      );
+      if (dup.length) {
+        return res.status(400).json({ message: 'ชื่อผู้ใช้หรืออีเมลนี้ถูกใช้งานโดยบัญชีอื่นแล้ว' });
+      }
+    }
+
+    // กำหนดสิทธิ์ใหม่ (Admin สามารถตั้งสิทธิ์ได้สูงสุดถึง Admin)
+    let nextRole = target.role;
+    if (role) {
+      if (req.user.role === 'SuperAdmin') {
+        nextRole = role;
+      } else if (req.user.role === 'Admin' && role !== 'SuperAdmin') {
+        nextRole = role;
+      }
+    }
+
+    const nextActive = is_active !== undefined ? (is_active ? 1 : 0) : target.is_active;
+    const nextFullName = full_name ? full_name.trim() : target.full_name;
+    const nextPhone = phone !== undefined ? (phone ? phone.trim() : null) : target.phone;
+
+    if (new_password) {
+      if (new_password.length < 6) {
+        return res.status(400).json({ message: 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร' });
+      }
       const hash = await bcrypt.hash(new_password, 10);
       await db.query(
-        'UPDATE users SET full_name = ?, phone = ?, role = ?, is_active = ?, password_hash = ? WHERE id = ?',
-        [full_name || target.full_name, phone !== undefined ? phone : target.phone, nextRole, nextActive, hash, target.id]
+        'UPDATE users SET username = ?, email = ?, full_name = ?, phone = ?, role = ?, is_active = ?, password_hash = ? WHERE id = ?',
+        [nextUsername, nextEmail, nextFullName, nextPhone, nextRole, nextActive, hash, target.id]
       );
     } else {
       await db.query(
-        'UPDATE users SET full_name = ?, phone = ?, role = ?, is_active = ? WHERE id = ?',
-        [full_name || target.full_name, phone !== undefined ? phone : target.phone, nextRole, nextActive, target.id]
+        'UPDATE users SET username = ?, email = ?, full_name = ?, phone = ?, role = ?, is_active = ? WHERE id = ?',
+        [nextUsername, nextEmail, nextFullName, nextPhone, nextRole, nextActive, target.id]
       );
     }
 
@@ -138,10 +168,36 @@ router.put('/users/:id', authenticateToken, authorizeRoles('SuperAdmin', 'Admin'
       'UPDATE_USER',
       'users',
       target.id,
-      `อัปเดตผู้ใช้ ${target.username} (Role: ${nextRole}, Active: ${nextActive})`
+      `อัปเดตผู้ใช้ ${nextUsername} (Role: ${nextRole}, Active: ${nextActive})`
     );
     res.json({ message: 'อัปเดตข้อมูลผู้ใช้งานสำเร็จ' });
   } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// ลบบัญชีผู้ใช้งาน
+router.delete('/users/:id', authenticateToken, authorizeRoles('SuperAdmin', 'Admin'), async (req, res) => {
+  try {
+    if (Number(req.params.id) === Number(req.user.id)) {
+      return res.status(400).json({ message: 'ไม่สามารถลบบัญชีของตัวเองที่กำลังใช้งานอยู่ได้' });
+    }
+
+    const [rows] = await db.query('SELECT * FROM users WHERE id = ?', [req.params.id]);
+    if (!rows.length) return res.status(404).json({ message: 'ไม่พบผู้ใช้งาน' });
+    const target = rows[0];
+
+    if (req.user.role === 'Admin' && target.role === 'SuperAdmin') {
+      return res.status(403).json({ message: 'Admin ไม่สามารถลบบัญชีระดับ SuperAdmin ได้' });
+    }
+
+    await db.query('DELETE FROM users WHERE id = ?', [target.id]);
+    await logAudit(req, req.user.id, 'DELETE_USER', 'users', target.id, `ลบบัญชีผู้ใช้ ${target.username} (${target.role})`);
+    res.json({ message: `ลบบัญชี ${target.username} เรียบร้อยแล้ว` });
+  } catch (err) {
+    if (err.code === 'ER_ROW_IS_REFERENCED_2') {
+      return res.status(400).json({ message: 'ไม่สามารถลบบัญชีนี้ได้เนื่องจากมีประวัติรายการของหายหรือคำร้องผูกอยู่ (แนะนำให้ใช้ปุ่มระงับบัญชีแทน)' });
+    }
     res.status(500).json({ message: err.message });
   }
 });
