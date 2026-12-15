@@ -1,4 +1,4 @@
-const express = require('express');
+﻿const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
@@ -7,13 +7,16 @@ const { logAudit } = require('../utils/auditLogger');
 
 const router = express.Router();
 
-// สมัครสมาชิกผู้ใช้งานทั่วไป (customer)
+// สมัครสมาชิก (รองรับ customer และ staff)
 router.post('/register', async (req, res) => {
   try {
-    const { username, email, password, full_name, phone } = req.body;
+    const { username, email, password, full_name, phone, role } = req.body;
     if (!username || !email || !password || !full_name) {
       return res.status(400).json({ message: 'กรุณากรอกข้อมูลที่จำเป็นให้ครบถ้วน' });
     }
+
+    // อนุญาตเฉพาะ customer หรือ staff เท่านั้นในหน้าสมัครปกติ (ป้องกันการส่ง Admin/SuperAdmin)
+    const assignedRole = ['customer', 'staff'].includes(role) ? role : 'customer';
 
     const [exists] = await db.query('SELECT id FROM users WHERE username = ? OR email = ?', [username.trim(), email.trim()]);
     if (exists.length) {
@@ -23,10 +26,10 @@ router.post('/register', async (req, res) => {
     const password_hash = await bcrypt.hash(password, 10);
     const [result] = await db.query(
       'INSERT INTO users (username, email, password_hash, full_name, phone, role) VALUES (?, ?, ?, ?, ?, ?)',
-      [username.trim(), email.trim(), password_hash, full_name.trim(), phone || null, 'customer']
+      [username.trim(), email.trim(), password_hash, full_name.trim(), phone || null, assignedRole]
     );
 
-    await logAudit(req, result.insertId, 'REGISTER', 'users', result.insertId, `สมัครสมาชิกใหม่: ${username}`);
+    await logAudit(req, result.insertId, 'REGISTER', 'users', result.insertId, `สมัครสมาชิกใหม่ (${assignedRole}): ${username}`);
     res.status(201).json({ message: 'สมัครสมาชิกสำเร็จ กรุณาเข้าสู่ระบบ' });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -117,7 +120,7 @@ router.get('/me', authenticateToken, (req, res) => {
   res.json({ user: req.user });
 });
 
-// แก้ไขข้อมูลบัญชีส่วนตัว (รองรับชื่อ, อีเมล, เบอร์โทร และเปลี่ยนรหัสผ่านโดยยืนยันรหัสเดิม)
+// แก้ไขข้อมูลบัญชีส่วนตัว
 router.put('/profile', authenticateToken, async (req, res) => {
   try {
     const { full_name, email, phone, current_password, new_password } = req.body;
@@ -129,7 +132,6 @@ router.put('/profile', authenticateToken, async (req, res) => {
     if (!userRows.length) return res.status(404).json({ message: 'ไม่พบข้อมูลผู้ใช้งาน' });
     const currentUser = userRows[0];
 
-    // ตรวจสอบว่าอีเมลใหม่ซ้ำกับบัญชีอื่นหรือไม่
     const trimmedEmail = email.trim();
     if (trimmedEmail !== currentUser.email) {
       const [emailDup] = await db.query('SELECT id FROM users WHERE email = ? AND id != ?', [trimmedEmail, req.user.id]);
@@ -138,7 +140,6 @@ router.put('/profile', authenticateToken, async (req, res) => {
       }
     }
 
-    // กรณีต้องการเปลี่ยนรหัสผ่าน
     if (new_password) {
       if (new_password.length < 6) {
         return res.status(400).json({ message: 'รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 6 ตัวอักษร' });
