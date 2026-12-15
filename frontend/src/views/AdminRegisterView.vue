@@ -112,10 +112,6 @@ async function handleAdminRegister() {
                 {{ loading ? 'กำลังตรวจสอบสิทธิ์และบันทึก...' : 'สร้างบัญชีผู้ดูแลระบบ (Admin)' }}
               </button>
             </form>
-
-            <div class="text-center mt-3 small">
-              <router-link to="/login" class="text-decoration-none">กลับไปหน้าเข้าสู่ระบบ</router-link>
-            </div>
           </div>
         </div>
       </div>

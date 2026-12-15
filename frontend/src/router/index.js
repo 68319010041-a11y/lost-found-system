@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+﻿import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 
 import HomeView from '../views/HomeView.vue'
@@ -19,7 +19,7 @@ const routes = [
   { path: '/', name: 'home', component: HomeView },
   { path: '/login', name: 'login', component: LoginView },
   { path: '/register', name: 'register', component: RegisterView },
-  { path: '/admin/register', name: 'admin-register', component: AdminRegisterView },
+  { path: '/register/admin', name: 'admin-register', component: AdminRegisterView },
   { path: '/items/:id', name: 'item-detail', component: ItemDetailView },
   { path: '/report', name: 'report', component: ReportItemView, meta: { requiresAuth: true } },
   { path: '/my-activity', name: 'my-activity', component: MyActivityView, meta: { requiresAuth: true } },
