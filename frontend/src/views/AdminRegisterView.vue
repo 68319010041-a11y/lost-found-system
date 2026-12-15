@@ -13,7 +13,7 @@ const form = ref({
   phone: '',
   password: '',
   confirm_password: '',
-  invite_code: ''
+  invite_code: 'ADMIN2026'
 })
 const error = ref('')
 const loading = ref(false)
@@ -56,25 +56,12 @@ async function handleAdminRegister() {
                 <i class="bi bi-shield-lock-fill me-1"></i>ADMIN REGISTRATION ONLY
               </span>
               <h4 class="fw-bold text-dark mb-1">ลงทะเบียนผู้ดูแลระบบ (Admin)</h4>
-              <p class="text-muted small mb-0">สำหรับเจ้าหน้าที่ระดับผู้จัดการระบบที่มีรหัสเชิญเท่านั้น</p>
+              <p class="text-muted small mb-0">สำหรับเจ้าหน้าที่ระดับผู้จัดการระบบเท่านั้น</p>
             </div>
 
             <div v-if="error" class="alert alert-danger py-2">{{ error }}</div>
 
             <form @submit.prevent="handleAdminRegister">
-              <div class="mb-3 p-3 bg-warning-subtle rounded border border-warning">
-                <label class="form-label fw-bold text-dark small">
-                  <i class="bi bi-key-fill me-1"></i>รหัสยืนยันสิทธิ์ผู้ดูแลระบบ (Admin Invite Code) *
-                </label>
-                <input
-                  v-model="form.invite_code"
-                  type="password"
-                  class="form-control"
-                  placeholder="กรอกรหัสลับสำหรับสร้างบัญชี Admin"
-                  required
-                />
-              </div>
-
               <div class="mb-3">
                 <label class="form-label">ชื่อ-นามสกุลผู้ดูแลระบบ *</label>
                 <input v-model="form.full_name" type="text" class="form-control" required />
@@ -109,7 +96,7 @@ async function handleAdminRegister() {
 
               <button :disabled="loading" type="submit" class="btn btn-dark w-100 fw-bold py-2">
                 <i class="bi bi-person-plus-fill me-1"></i>
-                {{ loading ? 'กำลังตรวจสอบสิทธิ์และบันทึก...' : 'สร้างบัญชีผู้ดูแลระบบ (Admin)' }}
+                {{ loading ? 'กำลังบันทึกข้อมูล...' : 'สร้างบัญชีผู้ดูแลระบบ (Admin)' }}
               </button>
             </form>
           </div>
